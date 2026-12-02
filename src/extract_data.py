@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Converts the processed TRR285 Excel files into a tidy CSV.
 
-The script reads the Excel workbooks directly from TRR285-processed_data.zip;
-it does not unpack the archive to disk.
+The script reads the Excel workbooks directly from
+TRR285-processed_data.zip; it does not unpack the archive to disk.
 
 Run from the repository root:
     python src/extract_data.py
@@ -24,7 +24,7 @@ from zipfile import ZipFile
 
 try:
     from openpyxl import load_workbook
-except ImportError as exc:  # pragma: no cover - exercised by the user environment
+except ImportError as exc:
     raise SystemExit(
         "Missing dependency: openpyxl. Install it with `pip install openpyxl`."
     ) from exc
@@ -49,7 +49,7 @@ OUTPUT_COLUMNS = [
 
 
 def parse_workbook_metadata(filename: str) -> dict[str, Any]:
-    """Read material and test conditions encoded in an official workbook name."""
+    """Read material and test conditions encoded in a workbook filename."""
     name = Path(filename).name
     match = re.match(
         r"(?P<series>TS\d+)_EX(?P<experiment>\d+)-(?P<material>.+?)\.xlsx$",
@@ -102,9 +102,10 @@ def is_number(value: Any) -> bool:
 
 
 def find_measurement_blocks(header_row: Iterable[Any]) -> list[int]:
-    """Return the zero-based column starts for displacement/force/stress/strain."""
+    """Return column starts for displacement, force, stress, and strain."""
     headers = list(header_row)
     blocks = []
+
     for start in range(max(0, len(headers) - 3)):
         if (
             headers[start] == "Weg s"
@@ -113,6 +114,7 @@ def find_measurement_blocks(header_row: Iterable[Any]) -> list[int]:
             and headers[start + 3] == "Dehnung ε"
         ):
             blocks.append(start)
+
     return blocks
 
 
@@ -139,31 +141,53 @@ def write_archive_as_csv(archive_path: Path, output_path: Path) -> int:
 
         for workbook_name in workbook_names:
             metadata = parse_workbook_metadata(workbook_name)
+
             with archive.open(workbook_name) as workbook_file:
                 workbook = load_workbook(
-                    workbook_file, read_only=True, data_only=True
+                    workbook_file,
+                    read_only=True,
+                    data_only=True,
                 )
-                try:
-                    sheet = workbook[workbook.sheetnames[0]]
-                    rows = sheet.iter_rows(values_only=True)
-                    next(rows, None)  # specimen labels
-                    header_row = next(rows, ())
-                    next(rows, None)  # units row
-                    blocks = find_measurement_blocks(header_row)
 
-                    if not blocks:
+                try:
+                    sheet = None
+                    blocks = []
+
+                    # Some workbooks have a summary sheet before the data sheet.
+                    # Select the first sheet containing the expected measurement columns.
+                    for candidate_sheet in workbook.worksheets:
+                        rows = candidate_sheet.iter_rows(values_only=True)
+                        next(rows, None)  # specimen labels
+                        header_row = next(rows, ())
+                        next(rows, None)  # units row
+
+                        candidate_blocks = find_measurement_blocks(header_row)
+
+                        if candidate_blocks:
+                            sheet = candidate_sheet
+                            blocks = candidate_blocks
+                            break
+
+                    if sheet is None:
                         raise ValueError(
-                            f"No stress-strain data blocks found in {workbook_name}"
+                            "No stress-strain data blocks found in any sheet of "
+                            f"{workbook_name}"
                         )
 
                     curves: list[list[tuple[Any, Any, Any, Any]]] = [
                         [] for _ in blocks
                     ]
+
+                    # `rows` is positioned at the data rows of the selected sheet.
                     for data_row in rows:
                         for block_index, start in enumerate(blocks):
                             values = data_row[start : start + 4]
-                            if len(values) < 4 or not all(is_number(v) for v in values):
+
+                            if len(values) < 4 or not all(
+                                is_number(value) for value in values
+                            ):
                                 continue
+
                             curves[block_index].append(tuple(values))
 
                     for curve_number, curve_points in enumerate(curves, start=1):
@@ -171,12 +195,20 @@ def write_archive_as_csv(archive_path: Path, output_path: Path) -> int:
                             f"{metadata['test_series_id']}_EX"
                             f"{metadata['experiment_id']:02d}_S{curve_number}"
                         )
-                        for point_index, (displacement, force, stress, strain) in enumerate(
-                            curve_points
-                        ):
+
+                        for point_index, (
+                            displacement,
+                            force,
+                            stress,
+                            strain,
+                        ) in enumerate(curve_points):
                             writer.writerow(
                                 {
-                                    **{k: v for k, v in metadata.items() if k != "experiment_id"},
+                                    **{
+                                        key: value
+                                        for key, value in metadata.items()
+                                        if key != "experiment_id"
+                                    },
                                     "curve_id": curve_id,
                                     "specimen_id": curve_number,
                                     "point_index": point_index,
@@ -187,6 +219,7 @@ def write_archive_as_csv(archive_path: Path, output_path: Path) -> int:
                                 }
                             )
                             row_count += 1
+
                 finally:
                     workbook.close()
 
