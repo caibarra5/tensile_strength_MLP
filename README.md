@@ -16,6 +16,16 @@ The script has the paths shown already in the code, but can be overwitten if des
 
 In the extracted CSV, each row represents one measurement point on one specimen’s stress–strain curve, with the curve’s material and test-condition details included.
 
+## Dataset File
+
+The generated `data/processed/tensile_stress_strain_tidy.csv` file is excluded from GitHub to keep the repository size manageable. It is created locally from the processed source archive, which is available from [Zenodo](https://zenodo.org/records/21993433).
+
+Download `TRR285-processed_data.zip` into `data/raw/`, then run the extraction script:
+
+```bash
+python -m pip install openpyxl
+python src/extract_data.py
+
 ## Data and Prediction Task
 
 Each CSV row is one measurement point. `test_series_id` groups tests under the same conditions, `curve_id` identifies a specimen’s stress–strain curve, `specimen_id` is a replicate label reused across test series, and `point_index` orders points within a curve. These fields organize the data but are not model inputs.
