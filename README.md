@@ -39,11 +39,33 @@ python -m pip install openpyxl
 python src/extract_data.py
 ```
 
+
+
 ## Data and Prediction Task
 
 Each CSV row is one measurement point. `test_series_id` groups tests under the same conditions, `curve_id` identifies a specimen’s stress–strain curve, `specimen_id` is a replicate label reused across test series, and `point_index` orders points within a curve. These fields organize the data but are not model inputs.
 
 Within a curve, test conditions stay fixed as strain changes and stress responds. The seven planned predictors are strain, material, temperature, crosshead speed, orientation, thickness, and geometry. The target is stress. Displacement and force are recorded but are not planned predictors.
+
+## Data Cleaning
+
+The extracted CSV contained implausible stress and strain values in 18 test series. Workbook checks found incorrect formulas in some affected series and implausible stored values in others. Rather than removing individual measurement points or alter recorded values, the cleaning script excluded these entire test series:
+
+`TS21`, `TS22`, `TS23`, `TS25`, `TS26`, `TS27`, `TS29`, `TS30`, `TS31`, `TS33`, `TS34`, `TS35`, `TS37`, `TS38`, `TS39`, `TS41`, `TS42`, and `TS43`.
+
+The script reads `data/processed/tensile_stress_strain_tidy.csv` and writes the screened subset to `data/processed/tensile_stress_strain_clean.csv`. The original extracted CSV is left unchanged.
+
+The cleaned CSV contains **26,551 measurement rows**, **99 curves**, and **25 test series**:
+
+| Material | Rows |
+| --- | ---: |
+| HCT590X | 19,016 |
+| AW6014_T4 | 5,500 |
+| AW6014_T6 | 2,035 |
+
+Validation of the cleaned data found no missing or non-finite numeric values, duplicate curve-point pairs, inconsistent metadata within curves, or retained rows outside the screening bounds. The maximum-strain TS16 curve was also inspected; its strain increases smoothly, with a near-zero-stress tail after the apparent failure point, so it was retained without an arbitrary strain cutoff.
+
+This is a screened subset, not the complete dataset. Model results apply only to the retained test series and conditions.
 
 ## Modeling and Evaluation
 

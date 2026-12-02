@@ -1,0 +1,2 @@
+model,split,n_observations,RMSE_MPa,MAE_MPa,R2
+linear_regression,test,14883,29125658156.250835,19605386912.923443,-0.8332165778421754

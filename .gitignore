@@ -19,3 +19,8 @@ venv/
 Thumbs.db
 
 data/processed/tensile_stress_strain_tidy.csv
+
+data/processed/tensile_stress_strain_clean.csv
+
+# Locally generated model artifacts
+results/models/

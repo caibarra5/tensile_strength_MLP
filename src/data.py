@@ -5,7 +5,7 @@ import pandas as pd
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DATA_PATH = (
-    PROJECT_ROOT / "data" / "processed" / "tensile_stress_strain_tidy.csv"
+    PROJECT_ROOT / "data" / "processed" / "tensile_stress_strain_clean.csv"
 )
 
 NUMERIC_PREDICTORS = [
