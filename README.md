@@ -25,6 +25,7 @@ Download `TRR285-processed_data.zip` into `data/raw/`, then run the extraction s
 ```bash
 python -m pip install openpyxl
 python src/extract_data.py
+```
 
 ## Data and Prediction Task
 
@@ -41,3 +42,20 @@ We will use a training, validation, and test split, with a fixed random seed of 
 Preprocessing will be fit on the training data within each model’s pipeline. Material, geometry, and orientation will be encoded as categorical predictors. Numeric predictors will be standardized for the MLP and linear regression; scaling is not needed for the Random Forest.
 
 We will compare final test-set performance using RMSE and MAE in MPa, and R-squared. Predictions will be evaluated in MPa and saved with the model name and observation identifiers.
+
+## Data Splits
+
+We divide the data into training, validation, and test sets using a fixed random seed of 42. Splitting is grouped by `test_series_id`, so all measurements and curves from a test series stay together in the same set. This prevents measurements from the same experimental series from appearing in both training and evaluation data.
+
+The split targets approximately 70% of the test series for training, 15% for validation, and 15% for testing. These percentages apply to the number of series, not necessarily the number of measurement rows, because series contain different numbers of observations.
+
+The training set fits each model, the validation set guides model selection and hyperparameter tuning, and the test set is reserved for final evaluation.
+
+## Models Architecture and Hyperparameter Tuning
+| Model | Architecture | Preprocessing | Hyperparameters tuned on validation data |
+|---|---|---|---|
+| Linear regression | Ordinary least-squares linear model; serves as the baseline. | Standardize numeric predictors; one-hot encode categorical predictors. | None for ordinary least squares; We keep the intercept enabled. |
+| Random Forest regressor | Ensemble of decision trees; averages their predictions. | One-hot encode categorical predictors; We leave numeric predictors unscaled. | `n_estimators`: 100 or 300; `max_depth`: `None` or 20; `min_samples_leaf`: 1 or 5; `max_features`: 1.0 or `"sqrt"`. |
+| MLP regressor | Fully connected network with one or two ReLU hidden layers and one linear output predicting stress. Candidate hidden-layer sizes: `(64,)`, `(64, 32)`, `(128, 64)`. | Standardize numeric predictors; one-hot encode categorical predictors. | `hidden_layer_sizes`; `alpha`: 0.0001 or 0.01; `learning_rate_init`: 0.001 or 0.0001. We use Adam and seed 42; we use the project validation set rather than built-in early stopping. |
+
+All models use the same grouped train/validation/test split. Validation RMSE selects the model settings; validation MAE and R² are also recorded. Final performance is reported on the held-out test set, with stress predictions in MPa.
