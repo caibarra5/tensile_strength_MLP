@@ -2,6 +2,18 @@
 
 This project uses uniaxial tensile-test data for HCT590X steel and EN AW-6014 aluminum in T4 and T6 tempers. Each record represents a measurement along a material’s stress–strain curve and includes the test conditions, such as temperature, crosshead speed, orientation, thickness, and specimen geometry. The goal is to predict stress from strain and those material and test conditions. A tuned MLP will be compared with a linear regression baseline and another model. Model performance will be evaluated using RMSE, MAE, and R². The dataset is available from [Zenodo](https://zenodo.org/records/21993433).
 
+## Project Goal and Modeling Approach
+
+The goal is to predict stress from strain, material, and tensile-test conditions using the available data. We will train one global model across the materials and test conditions in the dataset, rather than a separate model for each material or test series. Each CSV row is one measurement point: the predictors are strain, material, temperature, crosshead speed, specimen orientation, thickness, and geometry; the target is stress. To produce a predicted stress–strain curve, we provide a range of strain values while holding the material and test conditions fixed.
+
+We will compare three regression models:
+
+- **Linear regression** is the baseline. It fits one additive linear relationship between the predictors and stress.
+- **Random Forest regression** averages predictions from an ensemble of decision trees, allowing it to model nonlinear patterns and interactions.
+- **MLP regression** uses a feed-forward neural network to learn nonlinear relationships between the predictors and stress.
+
+The test set will contain held-out test series, allowing us to assess how well the models generalize to series they did not train on.
+
 ## Preparing the Data
 
 Place the downloaded archive at `data/raw/TRR285-processed_data.zip`. Then run the extraction script to create the tidy CSV:
