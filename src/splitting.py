@@ -1,4 +1,5 @@
 import numpy as np
+import pandas as pd
 from sklearn.model_selection import GroupShuffleSplit
 
 
@@ -13,14 +14,15 @@ def make_grouped_splits(
 ):
     """Return row positions for train, validation, and test sets.
 
-    Fractions are proportions of all rows. Groups, such as test_series_id,
-    are kept entirely within one split.
+    Fractions apply approximately to the number of unique groups, not rows.
+    Each group, such as a test_series_id, stays entirely within one split.
     """
     groups = np.asarray(groups)
 
-    if pd_isna(groups).any():
+    if groups.ndim != 1:
+        raise ValueError("groups must be a one-dimensional sequence.")
+    if pd.isna(groups).any():
         raise ValueError("Group labels contain missing values.")
-
     if not 0 < test_fraction < 1:
         raise ValueError("test_fraction must be between 0 and 1.")
     if not 0 < validation_fraction < 1:
@@ -32,7 +34,7 @@ def make_grouped_splits(
 
     row_positions = np.arange(len(groups)).reshape(-1, 1)
 
-    # First separate the test groups.
+    # Set aside test groups.
     first_split = GroupShuffleSplit(
         n_splits=1,
         test_size=test_fraction,
@@ -42,7 +44,7 @@ def make_grouped_splits(
         first_split.split(row_positions, groups=groups)
     )
 
-    # Then separate validation groups from the remaining groups.
+    # Split validation groups from the remaining groups.
     validation_relative_fraction = validation_fraction / (1 - test_fraction)
     second_split = GroupShuffleSplit(
         n_splits=1,
@@ -64,8 +66,3 @@ def make_grouped_splits(
         "validation": validation_idx,
         "test": test_idx,
     }
-
-
-def pd_isna(values):
-    """Check for missing group labels without requiring pandas here."""
-    return np.asarray([value is None or value != value for value in values])

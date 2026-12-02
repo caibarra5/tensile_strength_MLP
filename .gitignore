@@ -17,3 +17,5 @@ venv/
 .vscode/
 .DS_Store
 Thumbs.db
+
+data/processed/tensile_stress_strain_tidy.csv
