@@ -51,7 +51,7 @@ The split targets approximately 70% of the test series for training, 15% for val
 
 The training set fits each model, the validation set guides model selection and hyperparameter tuning, and the test set is reserved for final evaluation.
 
-## Models Architecture and Hyperparameter Tuning
+## Models Architectures and Hyperparameter Tuning
 | Model | Architecture | Preprocessing | Hyperparameters tuned on validation data |
 |---|---|---|---|
 | Linear regression | Ordinary least-squares linear model; serves as the baseline. | Standardize numeric predictors; one-hot encode categorical predictors. | None for ordinary least squares; We keep the intercept enabled. |
