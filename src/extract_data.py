@@ -190,7 +190,21 @@ def write_archive_as_csv(archive_path: Path, output_path: Path) -> int:
 
                             curves[block_index].append(tuple(values))
 
-                    for curve_number, curve_points in enumerate(curves, start=1):
+                    unique_curves = []
+                    seen_traces = set()
+
+                    for curve_points in curves:
+                        trace_signature = tuple(curve_points)
+
+                        if not trace_signature or trace_signature in seen_traces:
+                            continue
+
+                        seen_traces.add(trace_signature)
+                        unique_curves.append(curve_points)
+
+                    for curve_number, curve_points in enumerate(
+                        unique_curves, start=1
+                    ):
                         curve_id = (
                             f"{metadata['test_series_id']}_EX"
                             f"{metadata['experiment_id']:02d}_S{curve_number}"
