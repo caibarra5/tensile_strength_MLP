@@ -22,3 +22,12 @@ Each CSV row is one measurement point. `test_series_id` groups tests under the s
 
 Within a curve, test conditions stay fixed as strain changes and stress responds. The seven planned predictors are strain, material, temperature, crosshead speed, orientation, thickness, and geometry. The target is stress. Displacement and force are recorded but are not planned predictors.
 
+## Modeling and Evaluation
+
+We will compare three regression models: linear regression as a baseline, a tuned multilayer perceptron (MLP), and a Random Forest regressor. Each model will use the same seven predictors—strain, material, temperature, crosshead speed, specimen orientation, thickness, and geometry—to predict stress. Identifiers such as `test_series_id`, `curve_id`, and `specimen_id` will be used to group and track observations, not as predictors.
+
+We will use a training, validation, and test split, with a fixed random seed of 42. The split will keep all curves from a `test_series_id` in the same partition, so the test set measures performance on unseen test series. All models will use the same partitions. Training data will fit each model, validation data will guide model selection and tuning, and the test set will be reserved for final evaluation.
+
+Preprocessing will be fit on the training data within each model’s pipeline. Material, geometry, and orientation will be encoded as categorical predictors. Numeric predictors will be standardized for the MLP and linear regression; scaling is not needed for the Random Forest.
+
+We will compare final test-set performance using RMSE and MAE in MPa, and R-squared. Predictions will be evaluated in MPa and saved with the model name and observation identifiers.
