@@ -97,3 +97,33 @@ The training set fits each model, the validation set guides model selection and 
 The Random Forest grid contains 16 combinations. The MLP grid contains 12 combinations. Both use validation RMSE to select hyperparameters; validation MAE and R² are also recorded.
 
 The current MLP training settings are Adam, batch size 256, `max_iter=1000`, `early_stopping=False`, and random seed 42. `max_iter` is a fixed training limit, not a tuned hyperparameter. Some MLP configurations still reach this limit without converging, so the current MLP results are provisional until convergence is resolved.
+
+## Running the Full Pipeline
+
+Place the source archive at `data/raw/TRR285-processed_data.zip`. Install the project’s Python dependencies, then run the pipeline from the repository root:
+
+```bash
+python run_pipeline.py
+```
+
+The script extracts the source data, creates the screened dataset, trains the three models, collects their metrics and predictions, generates plots, and creates a PDF report. It retrains the models and overwrites generated results, so the MLP tuning step may take several minutes.
+
+The pipeline expects `src/data.py` to load `data/processed/tensile_stress_strain_clean.csv`.
+
+### Generated Results
+
+- The tidy and screened CSV files are saved under `data/processed/`.
+- Trained models are saved under `results/models/`.
+- Validation and test metrics and predictions are saved under `results/`.
+- Figures are saved under `results/figures/`.
+- The combined report is saved as `results/report/model_results.pdf`.
+
+### What to Look For
+
+Use `results/metrics/model_comparison.csv` to compare the models on the held-out test set. Lower RMSE and MAE indicate smaller prediction errors; RMSE gives larger errors more influence. Higher R² indicates that predictions account for more variation in measured stress.
+
+Validation results guide hyperparameter selection. Use the test results for the final model comparison, rather than selecting a model based on test performance.
+
+In the plots, compare predicted stress with measured stress, check whether residuals are centered around zero without a clear pattern, and inspect whether predicted stress–strain curves follow the measured curves. Large residuals or curves that diverge substantially point to cases where the model performs poorly.
+
+The pipeline depends on these scripts also being in place: `src/collect_results.py`, `src/plot_results.py`, and `src/make_report_pdf.py`.
