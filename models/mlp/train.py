@@ -15,6 +15,8 @@ from src.data import load_dataset, prepare_model_data
 from src.evaluation import evaluate_predictions
 from src.preprocessing import make_preprocessor
 from src.splitting import RANDOM_SEED, make_grouped_splits
+from sklearn.compose import TransformedTargetRegressor
+from sklearn.preprocessing import StandardScaler
 
 
 PARAM_GRID = {
@@ -25,8 +27,7 @@ PARAM_GRID = {
 
 
 def make_model(params):
-    """Create a standardized MLP regression pipeline."""
-    return Pipeline(
+    pipeline = Pipeline(
         steps=[
             ("preprocessor", make_preprocessor(scale_numeric=True)),
             (
@@ -36,12 +37,17 @@ def make_model(params):
                     activation="relu",
                     solver="adam",
                     batch_size=256,
-                    max_iter=300,
+                    max_iter=2000,
                     early_stopping=False,
                     random_state=RANDOM_SEED,
                 ),
             ),
         ]
+    )
+
+    return TransformedTargetRegressor(
+        regressor=pipeline,
+        transformer=StandardScaler(),
     )
 
 
